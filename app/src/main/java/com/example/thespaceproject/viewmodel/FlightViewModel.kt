@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.thespaceproject.repository.FlightRepository
 import kotlinx.coroutines.launch
 
-class FlightViewModel(private val flightRepository: FlightRepository = FlightRepository()): ViewModel() {
+class FlightViewModel(private val flightRepository: FlightRepository): ViewModel() {
 
     private val _flightState = MutableLiveData<FlightState>(FlightState.Loading)
 

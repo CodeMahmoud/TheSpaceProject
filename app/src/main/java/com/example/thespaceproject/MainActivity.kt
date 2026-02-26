@@ -32,7 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+//import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -42,6 +42,7 @@ import com.example.thespaceproject.model.FlightResult
 import com.example.thespaceproject.ui.theme.TheSpaceProjectTheme
 import com.example.thespaceproject.viewmodel.FlightState
 import com.example.thespaceproject.viewmodel.FlightViewModel
+import org.koin.androidx.compose.koinViewModel
 import kotlin.compareTo
 import kotlin.toString
 
@@ -53,27 +54,37 @@ class MainActivity : ComponentActivity() {
         setContent {
             TheSpaceProjectTheme {
                 val navController = rememberNavController()
-                Scaffold(modifier = Modifier.fillMaxSize(),
-                    topBar = { TopAppBar(title={Text("Space flights Articles", fontWeight = FontWeight(800))}) }
-                    ) { innerPadding ->
+                val flightViewModel: FlightViewModel = koinViewModel()
+
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    topBar = {
+                        TopAppBar(title = {
+                            Text(
+                                "Space flights Articles",
+                                fontWeight = FontWeight(800)
+                            )
+                        })
+                    }
+                ) { innerPadding ->
                     NavHost(
                         navController = navController,
                         startDestination = "FlightScreen"
-                    ){
-                        composable("FlightScreen"){
+                    ) {
+                        composable("FlightScreen") {
                             FlightScreen(
-                                viewModel = viewModel(),
+                                viewModel = flightViewModel,
                                 modifier = Modifier.padding(innerPadding),
                                 navController = navController
                             )
                         }
-                        composable("FlightDetailsScreen/{flightId}"){ backStackEntry ->
+                        composable("FlightDetailsScreen/{flightId}") { backStackEntry ->
 
                             val flightId = backStackEntry.arguments?.getString("flightId")
 
 
                             FlightsDetailsScreen(
-                                viewModel = viewModel(),
+                                viewModel = flightViewModel,
                                 flightId = flightId,
                                 navController = navController,
                             )
@@ -84,32 +95,37 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-}
 
 
-@Composable
-    fun FlightScreen(viewModel: FlightViewModel, modifier: Modifier = Modifier, navController: NavController){
+    @Composable
+    fun FlightScreen(
+        viewModel: FlightViewModel,
+        modifier: Modifier = Modifier,
+        navController: NavController
+    ) {
 
         val state by viewModel.flightState.observeAsState(FlightState.Loading)
-        println(state .toString())
+        println(state.toString())
 
         Box(
 
             modifier = Modifier
                 .fillMaxSize().padding(top = 100.dp),
             contentAlignment = Alignment.Center
-        ){
+        ) {
 
-            when(state){
-                is FlightState.Error ->{}
+            when (state) {
+                is FlightState.Error -> {}
 
                 FlightState.Loading -> CircularProgressIndicator()
 
                 is FlightState.Success -> {
-                    LazyColumn(contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp))
+                    LazyColumn(
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    )
                     {
-                        items((state as FlightState.Success).flights){ flight ->
+                        items((state as FlightState.Success).flights) { flight ->
                             FlightItems(flight, navController)
                         }
                     }
@@ -119,156 +135,159 @@ class MainActivity : ComponentActivity() {
     }
 
 
-@Composable
-fun FlightItems(flight: FlightResult, navController: NavController) {
+    @Composable
+    fun FlightItems(flight: FlightResult, navController: NavController) {
 
-    Card(
-        modifier = Modifier.fillMaxWidth()
-            .clickable{
-                navController.navigate(route= "FlightsDetailsScreen/${flight.id}")
-            },
+        Card(
+            modifier = Modifier.fillMaxWidth()
+                .clickable {
+                    navController.navigate(route = "FlightsDetailsScreen/${flight.id}")
+                },
 
-    ) {
+            ) {
 
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
 
-        ) {
-            Column(modifier = Modifier.padding(end = 10.dp)) {
-                AsyncImage(
-                    model = flight.image_url,
-                    contentDescription = flight.summary,
-                    modifier = Modifier.size(100.dp)
-                )
-            }
-            Column {
-                Row {
-            Text(
-                text = "Space flight number: ${flight.id}",
-                fontWeight = FontWeight.SemiBold
-
-            )
-
-                }
-                Row {
-                    Text(
-                        text = "${flight.title}",
-                        fontWeight = FontWeight.Bold
+            ) {
+                Column(modifier = Modifier.padding(end = 10.dp)) {
+                    AsyncImage(
+                        model = flight.image_url,
+                        contentDescription = flight.summary,
+                        modifier = Modifier.size(100.dp)
                     )
+                }
+                Column {
+                    Row {
+                        Text(
+                            text = "Space flight number: ${flight.id}",
+                            fontWeight = FontWeight.SemiBold
+
+                        )
+
+                    }
+                    Row {
+                        Text(
+                            text = "${flight.title}",
+                            fontWeight = FontWeight.Bold
+                        )
+
+                    }
 
                 }
 
             }
-
         }
     }
-}
 
-@Composable
-fun FlightsDetailsScreen(viewModel:FlightViewModel,
-                        flightId: String?, navController: NavController) {
-    val state by viewModel.flightState.observeAsState(FlightState.Loading)
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize().padding(top = 100.dp),
-        contentAlignment = Alignment.Center
+    @Composable
+    fun FlightsDetailsScreen(
+        viewModel: FlightViewModel,
+        flightId: String?, navController: NavController
     ) {
-        when (state) {
-            is FlightState.Error -> {}
-            FlightState.Loading -> CircularProgressIndicator()
-            is FlightState.Success -> {
-                LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                )
-                {
-                    items((state as FlightState.Success).flights) { flight ->
-                        if (flight.id.toString() == flightId) {
-                            Text(
-                                text = "Article #${flight.id}",
-                                fontWeight = FontWeight(800),
-                                fontSize = 36.sp,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+        val state by viewModel.flightState.observeAsState(FlightState.Loading)
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                AsyncImage(
-                                    model = flight.image_url,
-                                    contentDescription = flight.summary,
-                                    modifier = Modifier.size(300.dp).fillMaxWidth()
+        Box(
+            modifier = Modifier
+                .fillMaxSize().padding(top = 100.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            when (state) {
+                is FlightState.Error -> {}
+                FlightState.Loading -> CircularProgressIndicator()
+                is FlightState.Success -> {
+                    LazyColumn(
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    )
+                    {
+                        items((state as FlightState.Success).flights) { flight ->
+                            if (flight.id.toString() == flightId) {
+                                Text(
+                                    text = "Article #${flight.id}",
+                                    fontWeight = FontWeight(800),
+                                    fontSize = 36.sp,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
-                            }
-                            Text(
-                                text = flight.title,
-                                fontWeight = FontWeight(800),
-                                fontSize = 24.sp,
-                                modifier = Modifier.fillMaxWidth()
-                            )
 
-                            Text(
-                                text = flight.summary,
-                                fontSize = 24.sp,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    AsyncImage(
+                                        model = flight.image_url,
+                                        contentDescription = flight.summary,
+                                        modifier = Modifier.size(300.dp).fillMaxWidth()
+                                    )
+                                }
+                                Text(
+                                    text = flight.title,
+                                    fontWeight = FontWeight(800),
+                                    fontSize = 24.sp,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
 
-                            Text(
-                                "Published on: ${flight.published_at.substring(0, 10)}"
-                            )
+                                Text(
+                                    text = flight.summary,
+                                    fontSize = 24.sp,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
 
-                            Row() {
-                                var finalText = "Author"
+                                Text(
+                                    "Published on: ${flight.published_at.substring(0, 10)}"
+                                )
 
-                                for (author in flight.authors) {
-                                    if (flight.authors.size > 1) {
-                                        finalText += "s: "
-                                        if (
-                                            !finalText.contains(author.name)
-                                        ) {
-                                            finalText += ", ${author.name},"
+                                Row() {
+                                    var finalText = "Author"
+
+                                    for (author in flight.authors) {
+                                        if (flight.authors.size > 1) {
+                                            finalText += "s: "
+                                            if (
+                                                !finalText.contains(author.name)
+                                            ) {
+                                                finalText += ", ${author.name},"
+                                            }
+                                        } else {
+                                            finalText += ": ${author.name}"
                                         }
-                                    } else {
-                                        finalText += ": ${author.name}"
+
                                     }
+                                    Text(finalText)
 
                                 }
-                                Text(finalText)
+
+
+                                Button(onClick = { navController.navigate("FlightScreen") }) {
+                                    Text("Go back")
+                                }
 
                             }
-
-
-                            Button(onClick = { navController.navigate("FlightScreen") }) {
-                                Text("Go back")
-                            }
-
                         }
                     }
-                }
 
+                }
             }
         }
-    }
 
 
 
 
-    @Composable
-    fun Greeting(name: String, modifier: Modifier = Modifier) {
-        Text(
-            text = "Hello $name!",
-            modifier = modifier
-        )
-    }
+        @Composable
+        fun Greeting(name: String, modifier: Modifier = Modifier) {
+            Text(
+                text = "Hello $name!",
+                modifier = modifier
+            )
+        }
 
 
-    @Composable
-    fun GreetingPreview() {
-        TheSpaceProjectTheme {
-            Greeting("Android")
+        @Composable
+        fun GreetingPreview() {
+            TheSpaceProjectTheme {
+                Greeting("Android")
+            }
         }
     }
 }
