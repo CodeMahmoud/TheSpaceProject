@@ -1,6 +1,7 @@
 package com.example.thespaceproject
 
 import android.os.Bundle
+import android.widget.Space
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
@@ -42,9 +45,12 @@ import com.example.thespaceproject.model.FlightResult
 import com.example.thespaceproject.ui.theme.TheSpaceProjectTheme
 import com.example.thespaceproject.viewmodel.FlightState
 import com.example.thespaceproject.viewmodel.FlightViewModel
+import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlin.compareTo
 import kotlin.toString
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,18 +62,19 @@ class MainActivity : ComponentActivity() {
                 Scaffold(modifier = Modifier.fillMaxSize(),
                     topBar = { TopAppBar(title={Text("Space flights Articles", fontWeight = FontWeight(800))}) }
                     ) { innerPadding ->
+                    val flightViewModel: FlightViewModel = hiltViewModel()
                     NavHost(
                         navController = navController,
                         startDestination = "FlightScreen"
                     ){
                         composable("FlightScreen"){
                             FlightScreen(
-                                viewModel = viewModel(),
+                                viewModel = flightViewModel,
                                 modifier = Modifier.padding(innerPadding),
                                 navController = navController
                             )
                         }
-                        composable("FlightDetailsScreen/{flightId}"){ backStackEntry ->
+                        composable("FlightsDetailsScreen/{flightId}"){ backStackEntry ->
 
                             val flightId = backStackEntry.arguments?.getString("flightId")
 
@@ -186,12 +193,21 @@ fun FlightsDetailsScreen(viewModel:FlightViewModel,
                 {
                     items((state as FlightState.Success).flights) { flight ->
                         if (flight.id.toString() == flightId) {
-                            Text(
-                                text = "Article #${flight.id}",
-                                fontWeight = FontWeight(800),
-                                fontSize = 36.sp,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                            Column(modifier = Modifier.padding()) {
+                                Text(
+                                    text = "Flight: ${flight.id}",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 40.sp,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(modifier = Modifier)
+                                Text(
+                                    text = flight.title,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 24.sp,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -203,12 +219,7 @@ fun FlightsDetailsScreen(viewModel:FlightViewModel,
                                     modifier = Modifier.size(300.dp).fillMaxWidth()
                                 )
                             }
-                            Text(
-                                text = flight.title,
-                                fontWeight = FontWeight(800),
-                                fontSize = 24.sp,
-                                modifier = Modifier.fillMaxWidth()
-                            )
+
 
                             Text(
                                 text = flight.summary,
@@ -242,7 +253,7 @@ fun FlightsDetailsScreen(viewModel:FlightViewModel,
 
 
                             Button(onClick = { navController.navigate("FlightScreen") }) {
-                                Text("Go back")
+                                Text("< Back")
                             }
 
                         }

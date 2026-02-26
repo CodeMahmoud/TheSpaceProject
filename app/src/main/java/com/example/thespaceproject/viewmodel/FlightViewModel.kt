@@ -5,9 +5,13 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.thespaceproject.repository.FlightRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class FlightViewModel(private val flightRepository: FlightRepository = FlightRepository()): ViewModel() {
+@HiltViewModel
+//class FlightViewModel(private val flightRepository: FlightRepository = FlightRepository()): ViewModel() {
+class FlightViewModel @Inject constructor( private val flightRepository: FlightRepository ): ViewModel() {
 
     private val _flightState = MutableLiveData<FlightState>(FlightState.Loading)
 
