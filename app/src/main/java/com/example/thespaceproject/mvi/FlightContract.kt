@@ -1,7 +1,6 @@
 package com.example.thespaceproject.mvi
 
-
-import com.example.thespaceproject.model.FlightResult
+import com.example.thespaceproject.domain.model.Flight
 
 class FlightContract {
 
@@ -17,7 +16,7 @@ class FlightContract {
     // ── STATE: Everything the UI needs to render ──────────────
     data class State(
         val isLoading: Boolean = true,
-        val flights: List<FlightResult> = emptyList(),
+        val flights: List<Flight> = emptyList(),
         val error: String? = null,
         val selectedFlightId: Int? = null   // null = list screen
     )

@@ -2,8 +2,8 @@ package com.example.thespaceproject.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.thespaceproject.domain.usecase.GetFlightsUseCase
 import com.example.thespaceproject.mvi.FlightContract
-import com.example.thespaceproject.repository.FlightRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
@@ -13,7 +13,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class FlightViewModel @Inject constructor(
-    private val flightRepository: FlightRepository
+    private val getFlightsUseCase: GetFlightsUseCase
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(FlightContract.State())
@@ -34,7 +34,7 @@ class FlightViewModel @Inject constructor(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
 
-            flightRepository.getFlights()
+            getFlightsUseCase()
                 .onSuccess { flights ->
                     _state.update {
                         it.copy(isLoading = false, flights = flights)
